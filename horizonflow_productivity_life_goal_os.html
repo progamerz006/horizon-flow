@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HorizonFlow — Daily Execution & Open-Ended Life Goals</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090a0f',
+            slateDark: '#12141f',
+            cardBg: 'rgba(18, 20, 31, 0.72)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background-color: #090a0f;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Glowing Backdrop */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(139, 92, 246, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 85%, rgba(6, 182, 212, 0.1), transparent 45%),
+        linear-gradient(180deg, #090a0f 0%, #0d0f18 100%);
+    }
+
+    /* Ambient Zen Pulse Animation */
+    @keyframes zenPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.45;
+      }
+      50% {
+        transform: scale(1.18);
+        opacity: 0.85;
+      }
+    }
+    .zen-orb {
+      animation: zenPulse 6s ease-in-out infinite;
+    }
+
+    /* Glassmorphic Card with Crisp 1px Border */
+    .glass-card {
+      background: rgba(18, 20, 31, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+      transition: border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    }
+    .glass-card:hover {
+      border-color: rgba(129, 140, 248, 0.28);
+    }
+
+    /* Task Item Animations */
+    @keyframes taskSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .task-item {
+      animation: taskSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Glowing Strikethrough Effect */
+    .strike-glow {
+      position: relative;
+      color: #64748b;
+      transition: color 0.25s ease;
+    }
+    .strike-glow::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      height: 2px;
+      width: 100%;
+      background: linear-gradient(90deg, #818cf8, #22d3ee);
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+      border-radius: 2px;
+      animation: strikeExpand 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes strikeExpand {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+
+    /* SVG Circular Progress Smooth Ring */
+    .timer-ring-circle {
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090a0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e2235;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Ambient Background & Zen Mode Pulse Orbs -->
+  <div class="ambient-bg"></div>
+  <div id="zenBackdropOrb" class="fixed inset-0 pointer-events-none z-0 hidden flex items-center justify-center overflow-hidden">
+    <div class="zen-orb w-[520px] h-[520px] rounded-full bg-gradient-to-tr from-indigo-600/20 via-violet-600/15 to-cyan-500/20 blur-3xl"></div>
+  </div>
+
+  <!-- Particle Canvas Overlay for Completions -->
+  <canvas id="particleCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-[#090a0f]/80 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-400 p-[1px] shadow-lg shadow-indigo-500/20">
+          <div class="w-full h-full bg-[#090a0f] rounded-[11px] flex items-center justify-center">
+            <i class="fa-solid fa-compass-drafting text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400 text-base"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-tight text-white text-base">HorizonFlow</span>
+            <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">No-Deadline OS</span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Daily Deep Work Engine &bull; Open-Ended Life Trajectories</p>
+        </div>
+      </div>
+
+      <!-- Center Quick Stats Pill -->
+      <div id="topStatsBar" class="hidden lg:flex items-center gap-5 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/10 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span class="text-slate-400">Today Focus:</span>
+          <span id="headerFocusMins" class="font-mono font-semibold text-white">0m</span>
+        </div>
+        <div class="h-3.5 w-[1px] bg-white/10"></div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-check-double text-indigo-400"></i>
+          <span class="text-slate-400">Done Today:</span>
+          <span id="headerTasksDone" class="font-mono font-semibold text-white">0</span>
+        </div>
+        <div class="h-3.5 w-[1px] bg-white/10"></div>
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-fire text-amber-400"></i>
+          <span class="text-slate-400">Momentum Streak:</span>
+          <span id="headerStreak" class="font-mono font-semibold text-amber-300">1 day</span>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-2">
+        <!-- Command Palette Button -->
+        <button onclick="openCommandPalette()" class="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-300 transition" title="Open Command Bar">
+          <i class="fa-solid fa-terminal text-indigo-400 text-[11px]"></i>
+          <span class="hidden sm:inline">Command</span>
+          <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-black/50 text-slate-400 rounded border border-white/10">⌘K</kbd>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" onclick="toggleMute()" class="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-center text-slate-300 transition" title="Toggle Synth Audio Chimes">
+          <i id="soundToggleIcon" class="fa-solid fa-volume-high text-xs text-cyan-400"></i>
+        </button>
+
+        <!-- Zen Mode Toggle -->
+        <button id="zenModeBtn" onclick="toggleZenMode()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500/20 to-violet-500/20 hover:from-indigo-500/30 hover:to-violet-500/30 border border-indigo-400/30 text-xs font-medium text-indigo-200 transition">
+          <i id="zenModeIcon" class="fa-solid fa-expand text-xs"></i>
+          <span id="zenModeText">Zen Focus</span>
+        </button>
+
+        <!-- Data Backup / Export / Reset Modal Trigger -->
+        <button onclick="openDataModal()" class="w-8 h-8 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-center text-slate-300 transition" title="Backup, Export or Reset Data">
+          <i class="fa-solid fa-database text-xs"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Container -->
+  <main id="mainWorkspace" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start transition-all duration-500">
+
+    <!-- LEFT COLUMN: Multi-Mode Focus Timer Engine & 28-Day Momentum Heatmap (4 cols) -->
+    <section id="timerSection" class="lg:col-span-4 flex flex-col gap-6 transition-all duration-500">
+      <!-- Timer Engine Card -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+        <!-- Top Glow Line -->
+        <div class="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400"></div>
+
+        <!-- Mode Selector Tabs -->
+        <div class="flex items-center justify-between gap-1 p-1 rounded-xl bg-black/40 border border-white/10 mb-5">
+          <button onclick="switchTimerMode('pomodoro')" id="tab-pomodoro" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 bg-indigo-500/20 text-indigo-200 border border-indigo-500/40">
+            <i class="fa-solid fa-stopwatch text-[11px]"></i>
+            <span>Pomodoro</span>
+          </button>
+          <button onclick="switchTimerMode('flowtime')" id="tab-flowtime" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-wave-square text-[11px]"></i>
+            <span>Flowtime</span>
+          </button>
+          <button onclick="switchTimerMode('sprint')" id="tab-sprint" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
+            <i class="fa-solid fa-bolt text-[11px]"></i>
+            <span>Sprint</span>
+          </button>
+        </div>
+
+        <!-- Sub-Controls for Pomodoro Phases -->
+        <div id="pomoSubControls" class="flex items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-1.5">
+            <button onclick="setPomodoroPhase('work')" id="pomoPhase-work" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition">Focus 25m</button>
+            <button onclick="setPomodoroPhase('shortBreak')" id="pomoPhase-shortBreak" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.03] text-slate-400 hover:text-slate-200 border border-white/5 transition">Short 5m</button>
+            <button onclick="setPomodoroPhase('longBreak')" id="pomoPhase-longBreak" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.03] text-slate-400 hover:text-slate-200 border border-white/5 transition">Long 15m</button>
+          </div>
+          <button onclick="togglePomoConfig()" class="text-slate-400 hover:text-indigo-300 text-xs p-1" title="Customize Intervals">
+            <i class="fa-solid fa-sliders"></i>
+          </button>
+        </div>
+
+        <!-- Collapsible Pomodoro Interval Settings -->
+        <div id="pomoConfigDrawer" class="hidden mb-4 p-3 rounded-xl bg-black/40 border border-white/10 text-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-300 font-medium">Custom Intervals (mins)</span>
+            <label class="flex items-center gap-1.5 cursor-pointer text-[11px] text-slate-400">
+              <input type="checkbox" id="autoStartToggle" onchange="updatePomoSettings()" class="accent-indigo-500 rounded" />
+              Auto-start next
+            </label>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Work</label>
+              <input type="number" id="inputPomoWork" min="1" max="180" value="25" onchange="updatePomoSettings()" class="w-full px-2 py-1 rounded bg-white/5 border border-white/10 font-mono text-center text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Short Break</label>
+              <input type="number" id="inputPomoShort" min="1" max="60" value="5" onchange="updatePomoSettings()" class="w-full px-2 py-1 rounded bg-white/5 border border-white/10 font-mono text-center text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">Long Break</label>
+              <input type="number" id="inputPomoLong" min="1" max="90" value="15" onchange="updatePomoSettings()" class="w-full px-2 py-1 rounded bg-white/5 border border-white/10 font-mono text-center text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-Controls for Flowtime Mode -->
+        <div id="flowtimeSubControls" class="hidden mb-4 p-3 rounded-xl bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border border-cyan-500/20 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] text-cyan-300 font-medium flex items-center gap-1.5">
+              <i class="fa-solid fa-hourglass-half"></i>
+              <span>Flowtime Deep Work</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5">Earn 1m break per 5m focused</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[10px] text-slate-400 block">Earned Break</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="earnedBreakBadge" class="font-mono text-xs font-bold text-cyan-300">0m 00s</span>
+              <button id="cashInBreakBtn" onclick="startFlowtimeBreak()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-[10px] font-medium transition">
+                Take Break
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-Controls for Sprint Mode -->
+        <div id="sprintSubControls" class="hidden mb-4 flex items-center justify-between gap-1.5">
+          <button onclick="setSprintMinutes(10)" class="sprint-pill flex-1 py-1.5 rounded-lg text-xs font-mono bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 text-slate-300 transition">10m</button>
+          <button onclick="setSprintMinutes(45)" class="sprint-pill flex-1 py-1.5 rounded-lg text-xs font-mono bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 transition">45m</button>
+          <button onclick="setSprintMinutes(90)" class="sprint-pill flex-1 py-1.5 rounded-lg text-xs font-mono bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 text-slate-300 transition">90m</button>
+          <div class="flex items-center bg-white/[0.04] border border-white/10 rounded-lg px-2 py-1">
+            <input id="customSprintInput" type="number" min="1" max="240" placeholder="Min" onchange="setSprintMinutes(this.value)" class="w-12 bg-transparent text-xs font-mono text-white focus:outline-none text-center" />
+          </div>
+        </div>
+
+        <!-- Animated SVG Circular Progress Ring -->
+        <div class="relative flex flex-col items-center justify-center my-2">
+          <svg class="w-60 h-60" viewBox="0 0 240 240">
+            <defs>
+              <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#818cf8" />
+                <stop offset="50%" stop-color="#a855f7" />
+                <stop offset="100%" stop-color="#22d3ee" />
+              </linearGradient>
+            </defs>
+            <!-- Background Track Circle -->
+            <circle cx="120" cy="120" r="102" stroke="rgba(255,255,255,0.06)" stroke-width="8" fill="transparent" />
+            <!-- Glowing Progress Circle -->
+            <circle
+              id="timerProgressCircle"
+              class="timer-ring-circle"
+              cx="120"
+              cy="120"
+              r="102"
+              stroke="url(#ringGradient)"
+              stroke-width="8"
+              stroke-linecap="round"
+              fill="transparent"
+              stroke-dasharray="640.88"
+              stroke-dashoffset="0"
+            />
+          </svg>
+
+          <!-- Center Timer Readout -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+            <span id="timerStatusBadge" class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 mb-2">
+              READY TO FOCUS
+            </span>
+            <div id="timerDisplay" class="font-mono text-5xl font-bold tracking-tight text-white tabular-nums drop-shadow-[0_0_20px_rgba(129,140,248,0.25)]">
+              25:00
+            </div>
+            <!-- Pomodoro Session Dots -->
+            <div id="pomoSessionDots" class="flex items-center gap-1.5 mt-3">
+              <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+              <span class="w-2 h-2 rounded-full bg-white/15"></span>
+              <span class="w-2 h-2 rounded-full bg-white/15"></span>
+              <span class="w-2 h-2 rounded-full bg-white/15"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Timer Controls -->
+        <div class="flex items-center justify-center gap-3 mt-4">
+          <button onclick="resetTimer()" class="w-10 h-10 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 flex items-center justify-center text-slate-300 transition" title="Reset Timer">
+            <i class="fa-solid fa-rotate-left text-xs"></i>
+          </button>
+
+          <button id="startPauseBtn" onclick="toggleTimerStartPause()" class="flex-1 max-w-[180px] py-3 px-5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 hover:opacity-95 shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+            <i id="startPauseIcon" class="fa-solid fa-play text-xs"></i>
+            <span id="startPauseText">Start Session</span>
+          </button>
+
+          <button onclick="completeCurrentSessionEarly()" class="w-10 h-10 rounded-xl bg-white/[0.04] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-500/40 flex items-center justify-center text-slate-300 hover:text-emerald-300 transition" title="Log & Finish Session Now">
+            <i class="fa-solid fa-check text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Active Pinned Task & Linked Goal Bar -->
+        <div class="mt-5 pt-4 border-t border-white/10">
+          <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+            <span class="flex items-center gap-1.5">
+              <i class="fa-solid fa-thumbtack text-indigo-400"></i>
+              <span>Pinned Active Task</span>
+            </span>
+            <span id="pinnedGoalBadge" class="text-[10px] font-mono text-cyan-300"></span>
+          </div>
+
+          <div id="pinnedTaskCard" class="p-3 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2">
+            <div class="truncate">
+              <p id="pinnedTaskTitle" class="text-xs font-medium text-slate-200 truncate">Select or pin a task from your list</p>
+              <p id="pinnedTaskStats" class="text-[10px] text-slate-400 font-mono mt-0.5">Logged minutes boost goal progress</p>
+            </div>
+            <button onclick="cycleNextTaskPin()" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 shrink-0 transition">
+              Switch
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 28-Day Momentum Heatmap Card -->
+      <div id="heatmapCard" class="glass-card rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <i class="fa-solid fa-chart-simple text-cyan-400"></i>
+              <span>28-Day Momentum Grid</span>
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Every completed task & focus block lights up today</p>
+          </div>
+          <span id="total28DayScore" class="text-xs font-mono font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded-lg">0 pts</span>
+        </div>
+
+        <!-- 28-day Grid (7 cols x 4 rows) -->
+        <div id="heatmapGrid" class="grid grid-cols-7 gap-2 my-3"></div>
+
+        <div class="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-white/5">
+          <span>Consistency beats rigid deadlines</span>
+          <div class="flex items-center gap-1">
+            <span>Less</span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/10"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-indigo-900/70"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-indigo-600/80"></span>
+            <span class="w-2.5 h-2.5 rounded-sm bg-cyan-400"></span>
+            <span>More</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIDDLE COLUMN: Animated To-Do & Daily Action List (4 cols) -->
+    <section id="todoSection" class="lg:col-span-4 flex flex-col gap-6 transition-all duration-500">
+      <div class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col min-h-[620px]">
+        <!-- Header & Filter Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-list-check text-indigo-400"></i>
+              <span>Action Queue</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Daily execution linked to life horizons</p>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/10 text-xs">
+            <button onclick="setTaskFilter('today')" id="filter-today" class="px-2.5 py-1 rounded-lg font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition">Today</button>
+            <button onclick="setTaskFilter('backlog')" id="filter-backlog" class="px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition">Backlog</button>
+            <button onclick="setTaskFilter('completed')" id="filter-completed" class="px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition">Done</button>
+          </div>
+        </div>
+
+        <!-- Quick-Add Task Form -->
+        <form id="quickAddTaskForm" onsubmit="handleQuickAddTask(event)" class="mb-4 space-y-2.5 p-3 rounded-xl bg-black/40 border border-white/10 focus-within:border-indigo-500/60 transition">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-plus text-xs text-indigo-400"></i>
+            <input
+              id="newTaskTitle"
+              type="text"
+              required
+              placeholder="Add an execution task... (Press Enter)"
+              class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5 text-[11px]">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <!-- Priority Select -->
+              <select id="newTaskPriority" class="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-300 focus:outline-none focus:border-indigo-500">
+                <option value="high" class="bg-[#12141f]">High Priority</option>
+                <option value="medium" selected class="bg-[#12141f]">Medium</option>
+                <option value="low" class="bg-[#12141f]">Low</option>
+              </select>
+
+              <!-- Linked Life Goal Select -->
+              <select id="newTaskGoal" class="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-[11px] text-cyan-300 focus:outline-none focus:border-indigo-500 max-w-[145px] truncate">
+                <option value="" class="bg-[#12141f]">No Linked Goal</option>
+              </select>
+
+              <!-- Est Pomodoros -->
+              <div class="flex items-center gap-1 bg-white/5 border border-white/10 rounded-lg px-2 py-1" title="Estimated Pomodoros">
+                <i class="fa-regular fa-clock text-[10px] text-indigo-400"></i>
+                <input id="newTaskPomos" type="number" min="1" max="12" value="2" class="w-7 bg-transparent text-center font-mono text-[11px] text-white focus:outline-none" />
+              </div>
+            </div>
+
+            <button type="submit" class="px-3 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-medium text-[11px] transition shadow-sm shadow-indigo-500/30">
+              Add Task
+            </button>
+          </div>
+        </form>
+
+        <!-- Task List Container -->
+        <div id="taskListContainer" class="flex-1 space-y-2.5 overflow-y-auto pr-1 max-h-[430px]"></div>
+
+        <!-- Footer Summary -->
+        <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+          <span id="taskCountSummary">0 active tasks</span>
+          <button onclick="clearCompletedTasks()" class="text-slate-400 hover:text-rose-400 transition">
+            Clear completed
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Open-Ended Life Goals ("Horizon Tracker") (4 cols) -->
+    <section id="horizonSection" class="lg:col-span-4 flex flex-col gap-6 transition-all duration-500">
+      <div class="glass-card rounded-2xl p-5 sm:p-6 flex flex-col min-h-[620px]">
+        <!-- Horizon Header -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-mountain-sun text-cyan-400"></i>
+              <span>Horizon Tracker</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Milestone ladders without rigid expiration dates</p>
+          </div>
+          <button onclick="toggleNewGoalForm()" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 hover:from-indigo-500/30 hover:to-cyan-500/30 border border-cyan-400/30 text-cyan-200 text-xs font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus text-[10px]"></i>
+            <span>New Goal</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Add Life Goal Form -->
+        <form id="newGoalForm" onsubmit="handleCreateGoal(event)" class="hidden mb-4 p-3.5 rounded-xl bg-black/50 border border-cyan-500/30 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-cyan-300">Create Open-Ended Life Goal</span>
+            <button type="button" onclick="toggleNewGoalForm()" class="text-slate-400 hover:text-white text-xs">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <input
+            id="goalTitleInput"
+            type="text"
+            required
+            placeholder="e.g., 2x Salary Trajectory or Launch Indie SaaS"
+            class="w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+          />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="goalHorizonSelect" class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200 focus:outline-none">
+              <option value="active" class="bg-[#12141f]">Active Focus</option>
+              <option value="momentum" class="bg-[#12141f]">Building Momentum</option>
+              <option value="someday" class="bg-[#12141f]">Someday / Exploration</option>
+            </select>
+            <input
+              id="goalCategoryInput"
+              type="text"
+              placeholder="Tag (Career, Wealth, Craft)"
+              class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none"
+            />
+          </div>
+          <input
+            id="goalFirstMilestoneInput"
+            type="text"
+            placeholder="First stepping-stone milestone..."
+            class="w-full px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none"
+          />
+          <button type="submit" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 text-white font-semibold text-xs shadow-md">
+            Launch Horizon Goal
+          </button>
+        </form>
+
+        <!-- Horizon Bucket Filter Tabs -->
+        <div class="flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/10 text-xs mb-4">
+          <button onclick="setHorizonFilter('all')" id="horizonTab-all" class="flex-1 py-1 rounded-lg font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition">All</button>
+          <button onclick="setHorizonFilter('active')" id="horizonTab-active" class="flex-1 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition">Active Focus</button>
+          <button onclick="setHorizonFilter('momentum')" id="horizonTab-momentum" class="flex-1 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition">Momentum</button>
+          <button onclick="setHorizonFilter('someday')" id="horizonTab-someday" class="flex-1 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition">Someday</button>
+        </div>
+
+        <!-- Goals & Milestone Ladders List -->
+        <div id="goalsContainer" class="flex-1 space-y-4 overflow-y-auto pr-1 max-h-[470px]"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- COMMAND PALETTE MODAL (Ctrl+K / Cmd+K) -->
+  <div id="commandPaletteModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
+    <div class="glass-card w-full max-w-lg rounded-2xl border border-white/15 overflow-hidden shadow-2xl">
+      <div class="flex items-center gap-3 px-4 py-3 border-b border-white/10 bg-black/40">
+        <i class="fa-solid fa-magnifying-glass text-indigo-400 text-sm"></i>
+        <input
+          id="commandSearchInput"
+          type="text"
+          placeholder="Type a command or search actions..."
+          oninput="renderCommandList(this.value)"
+          class="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+        />
+        <button onclick="closeCommandPalette()" class="text-xs font-mono text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-white/5 border border-white/10">ESC</button>
+      </div>
+      <div id="commandListContainer" class="max-h-72 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- DATA EXPORT / IMPORT / RESET MODAL -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-2xl p-6 border border-white/15 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-database text-indigo-400"></i>
+          <span>Workspace Data & GitHub Portability</span>
+        </h3>
+        <button onclick="closeDataModal()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        All your goals, milestone ladders, tasks, and focus logs are stored locally in your browser. Export your JSON snapshot anytime or restore from a backup.
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="exportWorkspaceJSON()" class="py-2.5 px-3 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs font-medium text-indigo-200 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-download"></i>
+          <span>Export JSON</span>
+        </button>
+        <label class="py-2.5 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-xs font-medium text-cyan-200 flex items-center justify-center gap-2 cursor-pointer transition">
+          <i class="fa-solid fa-upload"></i>
+          <span>Import JSON</span>
+          <input type="file" accept=".json" onchange="importWorkspaceJSON(event)" class="hidden" />
+        </label>
+      </div>
+      <div class="pt-3 border-t border-white/10 flex items-center justify-between">
+        <span class="text-[11px] text-slate-400">Want to restore starter demo data?</span>
+        <button onclick="resetToDemoData()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium transition">
+          Reset Demo Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION JAVASCRIPT -->
+  <script>
+    /********************************************************************
+     * 1. STATE & STARTER DATA (Persisted in localStorage)
+     ********************************************************************/
+    const STORAGE_KEY = 'horizonflow_os_v1';
+
+    function getTodayISO() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    function generateDefaultHeatmap() {
+      const map = {};
+      const today = new Date();
+      // Pre-populate realistic momentum over the past 28 days
+      const sampleScores = [0, 2, 3, 1, 0, 4, 2, 1, 3, 5, 2, 0, 1, 4, 3, 2, 6, 4, 1, 0, 2, 5, 3, 4, 2, 6, 3, 2];
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        map[key] = sampleScores[27 - i] || 1;
+      }
+      return map;
+    }
+
+    const DEFAULT_STATE = {
+      settings: {
+        pomoWork: 25,
+        pomoShort: 5,
+        pomoLong: 15,
+        autoStart: false,
+        muted: false
+      },
+      stats: {
+        todayDate: getTodayISO(),
+        todayFocusMinutes: 45,
+        todayTasksCompleted: 2,
+        streakDays: 6,
+        pomoSessionsCompleted: 1
+      },
+      pinnedTaskId: 'task-1',
+      horizonFilter: 'all',
+      taskFilter: 'today',
+      goals: [
+        {
+          id: 'goal-1',
+          title: '2x Salary Trajectory',
+          horizon: 'active',
+          category: 'Career & Leverage',
+          loggedMinutes: 320,
+          milestones: [
+            { id: 'm-101', text: 'Audit high-leverage system design & cloud architecture skills', done: true },
+            { id: 'm-102', text: 'Ship 2 production-grade distributed systems case studies', done: true },
+            { id: 'm-103', text: 'Lead high-visibility architecture migration at current org', done: false },
+            { id: 'm-104', text: 'Interview with top-tier compensation bands or negotiate promo', done: false }
+          ]
+        },
+        {
+          id: 'goal-2',
+          title: 'Launch Profitable Indie SaaS',
+          horizon: 'momentum',
+          category: 'Indie Maker',
+          loggedMinutes: 195,
+          milestones: [
+            { id: 'm-201', text: 'Validate pain point with 15 developer interviews', done: true },
+            { id: 'm-202', text: 'Build core MVP workflow & Stripe billing integration', done: false },
+            { id: 'm-203', text: 'Acquire first 10 paying recurring users', done: false }
+          ]
+        },
+        {
+          id: 'goal-3',
+          title: 'Run a Sub-2 Hour Half Marathon',
+          horizon: 'someday',
+          category: 'Vitality',
+          loggedMinutes: 90,
+          milestones: [
+            { id: 'm-301', text: 'Build consistent 3x/week Zone 2 aerobic base', done: true },
+            { id: 'm-302', text: 'Complete 10K benchmark race without stopping', done: false },
+            { id: 'm-303', text: 'Complete 15K long weekend endurance progression', done: false }
+          ]
+        }
+      ],
+      tasks: [
+        {
+          id: 'task-1',
+          title: 'Draft architecture RFC for high-throughput caching layer',
+          priority: 'high',
+          status: 'today',
+          completed: false,
+          estPomos: 3,
+          donePomos: 1,
+          goalId: 'goal-1',
+          loggedMinutes: 25
+        },
+        {
+          id: 'task-2',
+          title: 'Ship landing page hero & interactive demo for SaaS MVP',
+          priority: 'high',
+          status: 'today',
+          completed: false,
+          estPomos: 2,
+          donePomos: 0,
+          goalId: 'goal-2',
+          loggedMinutes: 0
+        },
+        {
+          id: 'task-3',
+          title: 'Refactor authentication webhook handlers & unit tests',
+          priority: 'medium',
+          status: 'today',
+          completed: true,
+          estPomos: 1,
+          donePomos: 1,
+          goalId: 'goal-1',
+          loggedMinutes: 20
+        },
+        {
+          id: 'task-4',
+          title: 'Benchmark Postgres indexing strategies for analytics queries',
+          priority: 'medium',
+          status: 'backlog',
+          completed: false,
+          estPomos: 2,
+          donePomos: 0,
+          goalId: 'goal-1',
+          loggedMinutes: 0
+        },
+        {
+          id: 'task-5',
+          title: 'Set up automated weekly user onboarding email sequence',
+          priority: 'low',
+          status: 'backlog',
+          completed: false,
+          estPomos: 2,
+          donePomos: 0,
+          goalId: 'goal-2',
+          loggedMinutes: 0
+        }
+      ],
+      heatmap: generateDefaultHeatmap()
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        // Roll over daily stats if date changed
+        const today = getTodayISO();
+        if (parsed.stats && parsed.stats.todayDate !== today) {
+          parsed.stats.todayDate = today;
+          parsed.stats.todayFocusMinutes = 0;
+          parsed.stats.todayTasksCompleted = 0;
+        }
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not persist state', e);
+      }
+    }
+
+    /********************************************************************
+     * 2. SYNTHESIZED WEB AUDIO API SOUND ENGINE
+     ********************************************************************/
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSynthChime(type = 'start') {
+      if (state.settings.muted) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const playTone = (freq, startOffset, duration, wave = 'sine', gainPeak = 0.12) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration);
+      };
+
+      if (type === 'start') {
+        playTone(523.25, 0, 0.16, 'sine', 0.1);   // C5
+        playTone(659.25, 0.09, 0.24, 'sine', 0.12); // E5
+      } else if (type === 'pause') {
+        playTone(440, 0, 0.14, 'triangle', 0.09);
+        playTone(349.23, 0.08, 0.2, 'triangle', 0.08);
+      } else if (type === 'complete') {
+        playTone(523.25, 0, 0.18, 'sine', 0.12);    // C5
+        playTone(659.25, 0.1, 0.18, 'sine', 0.12);  // E5
+        playTone(783.99, 0.2, 0.22, 'sine', 0.12);  // G5
+        playTone(1046.5, 0.32, 0.45, 'sine', 0.15); // C6
+      } else if (type === 'check') {
+        playTone(587.33, 0, 0.12, 'sine', 0.09);
+        playTone(880, 0.07, 0.22, 'sine', 0.11);
+      }
+    }
+
+    function toggleMute() {
+      state.settings.muted = !state.settings.muted;
+      saveState();
+      renderSoundIcon();
+      showToast(state.settings.muted ? 'Audio chimes muted' : 'Synth audio chimes active', 'info');
+    }
+
+    function renderSoundIcon() {
+      const icon = document.getElementById('soundToggleIcon');
+      if (state.settings.muted) {
+        icon.className = 'fa-solid fa-volume-xmark text-xs text-slate-500';
+      } else {
+        icon.className = 'fa-solid fa-volume-high text-xs text-cyan-400';
+      }
+    }
+
+    /********************************************************************
+     * 3. CANVAS PARTICLE BURST ENGINE
+     ********************************************************************/
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animFrameId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnParticleBurst(x, y) {
+      const colors = ['#818cf8', '#a855f7', '#22d3ee', '#34d399', '#f472b6'];
+      for (let i = 0; i < 28; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 5.5;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          radius: 2 + Math.random() * 3,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: 0.018 + Math.random() * 0.015
+        });
+      }
+      if (!animFrameId) animateParticles();
+    }
+
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12; // subtle gravity
+        p.alpha -= p.decay;
+        if (p.alpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+      particles = particles.filter((p) => p.alpha > 0);
+      if (particles.length > 0) {
+        animFrameId = requestAnimationFrame(animateParticles);
+      } else {
+        animFrameId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    /********************************************************************
+     * 4. MULTI-MODE FOCUS TIMER ENGINE (Pomodoro, Flowtime, Sprint)
+     ********************************************************************/
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 102; // 640.88
+    let timerState = {
+      mode: 'pomodoro',       // 'pomodoro' | 'flowtime' | 'sprint'
+      pomoPhase: 'work',      // 'work' | 'shortBreak' | 'longBreak'
+      isRunning: false,
+      isFlowBreak: false,
+      totalSeconds: 25 * 60,
+      remainingSeconds: 25 * 60,
+      elapsedSeconds: 0,      // used in Flowtime count-up
+      sprintMinutes: 45,
+      intervalId: null
+    };
+
+    function formatMMSS(sec) {
+      const absSec = Math.max(0, Math.floor(sec));
+      const m = Math.floor(absSec / 60);
+      const s = absSec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function switchTimerMode(mode) {
+      pauseTimer(false);
+      timerState.mode = mode;
+      timerState.isFlowBreak = false;
+
+      // Update Tab styles
+      ['pomodoro', 'flowtime', 'sprint'].forEach((m) => {
+        const btn = document.getElementById(`tab-${m}`);
+        if (m === mode) {
+          btn.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 bg-indigo-500/20 text-indigo-200 border border-indigo-500/40';
+        } else {
+          btn.className = 'flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+        }
+      });
+
+      document.getElementById('pomoSubControls').classList.toggle('hidden', mode !== 'pomodoro');
+      document.getElementById('pomoConfigDrawer').classList.add('hidden');
+      document.getElementById('flowtimeSubControls').classList.toggle('hidden', mode !== 'flowtime');
+      document.getElementById('sprintSubControls').classList.toggle('hidden', mode !== 'sprint');
+      document.getElementById('pomoSessionDots').classList.toggle('hidden', mode !== 'pomodoro');
+
+      if (mode === 'pomodoro') {
+        setPomodoroPhase('work');
+      } else if (mode === 'flowtime') {
+        timerState.elapsedSeconds = 0;
+        updateFlowtimeUI();
+      } else if (mode === 'sprint') {
+        setSprintMinutes(timerState.sprintMinutes || 45);
+      }
+      renderTimerUI();
+    }
+
+    function setPomodoroPhase(phase) {
+      pauseTimer(false);
+      timerState.pomoPhase = phase;
+      const mins =
+        phase === 'work'
+          ? state.settings.pomoWork
+          : phase === 'shortBreak'
+          ? state.settings.pomoShort
+          : state.settings.pomoLong;
+      timerState.totalSeconds = mins * 60;
+      timerState.remainingSeconds = mins * 60;
+
+      ['work', 'shortBreak', 'longBreak'].forEach((p) => {
+        const el = document.getElementById(`pomoPhase-${p}`);
+        if (p === phase) {
+          el.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition';
+        } else {
+          el.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white/[0.03] text-slate-400 hover:text-slate-200 border border-white/5 transition';
+        }
+      });
+
+      renderTimerUI();
+    }
+
+    function togglePomoConfig() {
+      const drawer = document.getElementById('pomoConfigDrawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function updatePomoSettings() {
+      const w = Math.max(1, parseInt(document.getElementById('inputPomoWork').value, 10) || 25);
+      const s = Math.max(1, parseInt(document.getElementById('inputPomoShort').value, 10) || 5);
+      const l = Math.max(1, parseInt(document.getElementById('inputPomoLong').value, 10) || 15);
+      const auto = document.getElementById('autoStartToggle').checked;
+
+      state.settings.pomoWork = w;
+      state.settings.pomoShort = s;
+      state.settings.pomoLong = l;
+      state.settings.autoStart = auto;
+      saveState();
+
+      document.getElementById('pomoPhase-work').textContent = `Focus ${w}m`;
+      document.getElementById('pomoPhase-shortBreak').textContent = `Short ${s}m`;
+      document.getElementById('pomoPhase-longBreak').textContent = `Long ${l}m`;
+
+      if (timerState.mode === 'pomodoro' && !timerState.isRunning) {
+        setPomodoroPhase(timerState.pomoPhase);
+      }
+    }
+
+    function setSprintMinutes(mins) {
+      const cleanMins = Math.max(1, Math.min(240, parseInt(mins, 10) || 25));
+      pauseTimer(false);
+      timerState.sprintMinutes = cleanMins;
+      timerState.totalSeconds = cleanMins * 60;
+      timerState.remainingSeconds = cleanMins * 60;
+
+      document.querySelectorAll('.sprint-pill').forEach((btn) => {
+        if (btn.textContent === `${cleanMins}m`) {
+          btn.className = 'sprint-pill flex-1 py-1.5 rounded-lg text-xs font-mono bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 transition';
+        } else {
+          btn.className = 'sprint-pill flex-1 py-1.5 rounded-lg text-xs font-mono bg-white/[0.04] hover:bg-indigo-500/20 border border-white/10 text-slate-300 transition';
+        }
+      });
+
+      renderTimerUI();
+    }
+
+    function toggleTimerStartPause() {
+      if (timerState.isRunning) {
+        pauseTimer(true);
+      } else {
+        startTimer();
+      }
+    }
+
+    function startTimer() {
+      if (timerState.isRunning) return;
+      timerState.isRunning = true;
+      playSynthChime('start');
+
+      timerState.intervalId = setInterval(() => {
+        if (timerState.mode === 'flowtime' && !timerState.isFlowBreak) {
+          timerState.elapsedSeconds++;
+          updateFlowtimeUI();
+          renderTimerUI();
+        } else {
+          if (timerState.remainingSeconds > 0) {
+            timerState.remainingSeconds--;
+            renderTimerUI();
+          } else {
+            handleTimerNaturalCompletion();
+          }
+        }
+      }, 1000);
+
+      renderTimerUI();
+    }
+
+    function pauseTimer(withSound = true) {
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      if (timerState.isRunning && withSound) {
+        playSynthChime('pause');
+      }
+      timerState.isRunning = false;
+      renderTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer(false);
+      if (timerState.mode === 'flowtime') {
+        timerState.isFlowBreak = false;
+        timerState.elapsedSeconds = 0;
+        updateFlowtimeUI();
+      } else {
+        timerState.remainingSeconds = timerState.totalSeconds;
+      }
+      renderTimerUI();
+    }
+
+    function startFlowtimeBreak() {
+      const earnedSeconds = Math.floor(timerState.elapsedSeconds / 5);
+      if (earnedSeconds < 10) {
+        showToast('Focus at least 1 minute in Flowtime to earn break time!', 'info');
+        return;
+      }
+      // Log the focused flowtime minutes before taking break
+      const focusedMins = Math.max(1, Math.round(timerState.elapsedSeconds / 60));
+      logFocusMinutes(focusedMins, 'Flowtime Deep Work Session');
+
+      pauseTimer(false);
+      timerState.isFlowBreak = true;
+      timerState.totalSeconds = earnedSeconds;
+      timerState.remainingSeconds = earnedSeconds;
+      timerState.elapsedSeconds = 0;
+      updateFlowtimeUI();
+      startTimer();
+      showToast(`Enjoy your ${formatMMSS(earnedSeconds)} earned Flowtime break!`, 'success');
+    }
+
+    function updateFlowtimeUI() {
+      const earnedSec = Math.floor(timerState.elapsedSeconds / 5);
+      const m = Math.floor(earnedSec / 60);
+      const s = earnedSec % 60;
+      document.getElementById('earnedBreakBadge').textContent = `${m}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function completeCurrentSessionEarly() {
+      let minsToLog = 0;
+      if (timerState.mode === 'flowtime' && !timerState.isFlowBreak) {
+        minsToLog = Math.max(1, Math.round(timerState.elapsedSeconds / 60));
+      } else {
+        const spentSec = timerState.totalSeconds - timerState.remainingSeconds;
+        minsToLog = Math.max(1, Math.round(spentSec / 60));
+      }
+
+      pauseTimer(false);
+      playSynthChime('complete');
+      const rect = document.getElementById('timerProgressCircle').getBoundingClientRect();
+      spawnParticleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      logFocusMinutes(minsToLog, 'Focus Session Logged');
+      resetTimer();
+    }
+
+    function handleTimerNaturalCompletion() {
+      pauseTimer(false);
+      playSynthChime('complete');
+
+      const rect = document.getElementById('timerProgressCircle').getBoundingClientRect();
+      spawnParticleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+      if (timerState.mode === 'pomodoro') {
+        if (timerState.pomoPhase === 'work') {
+          state.stats.pomoSessionsCompleted = (state.stats.pomoSessionsCompleted || 0) + 1;
+          logFocusMinutes(state.settings.pomoWork, 'Pomodoro Completed');
+          const nextPhase = state.stats.pomoSessionsCompleted % 4 === 0 ? 'longBreak' : 'shortBreak';
+          setPomodoroPhase(nextPhase);
+          if (state.settings.autoStart) startTimer();
+        } else {
+          showToast('Break complete! Ready for the next focus block.', 'info');
+          setPomodoroPhase('work');
+          if (state.settings.autoStart) startTimer();
+        }
+      } else if (timerState.mode === 'flowtime' && timerState.isFlowBreak) {
+        timerState.isFlowBreak = false;
+        timerState.elapsedSeconds = 0;
+        showToast('Earned break finished! Ready for Flowtime.', 'info');
+        renderTimerUI();
+      } else if (timerState.mode === 'sprint') {
+        logFocusMinutes(timerState.sprintMinutes, `${timerState.sprintMinutes}m Sprint Completed`);
+        timerState.remainingSeconds = timerState.totalSeconds;
+        renderTimerUI();
+      }
+    }
+
+    function logFocusMinutes(mins, label = 'Focus Logged') {
+      if (mins <= 0) return;
+      state.stats.todayFocusMinutes += mins;
+
+      // Credit heatmap
+      const todayKey = getTodayISO();
+      state.heatmap[todayKey] = (state.heatmap[todayKey] || 0) + Math.max(1, Math.round(mins / 15));
+
+      // Credit pinned task & its linked life goal
+      const pinnedTask = state.tasks.find((t) => t.id === state.pinnedTaskId);
+      if (pinnedTask) {
+        pinnedTask.loggedMinutes = (pinnedTask.loggedMinutes || 0) + mins;
+        if (timerState.mode === 'pomodoro') {
+          pinnedTask.donePomos = (pinnedTask.donePomos || 0) + 1;
+        }
+        if (pinnedTask.goalId) {
+          const linkedGoal = state.goals.find((g) => g.id === pinnedTask.goalId);
+          if (linkedGoal) {
+            linkedGoal.loggedMinutes = (linkedGoal.loggedMinutes || 0) + mins;
+          }
+        }
+      }
+
+      saveState();
+      renderAll();
+      showToast(`${label}: +${mins}m added to your trajectory!`, 'success');
+    }
+
+    function renderTimerUI() {
+      const display = document.getElementById('timerDisplay');
+      const badge = document.getElementById('timerStatusBadge');
+      const circle = document.getElementById('timerProgressCircle');
+      const btnIcon = document.getElementById('startPauseIcon');
+      const btnText = document.getElementById('startPauseText');
+
+      if (timerState.mode === 'flowtime' && !timerState.isFlowBreak) {
+        display.textContent = formatMMSS(timerState.elapsedSeconds);
+        badge.textContent = timerState.isRunning ? 'IN DEEP FLOW' : 'FLOWTIME READY';
+        // Pulse ring fill every 25 mins cycle
+        const cycleProgress = (timerState.elapsedSeconds % 1500) / 1500;
+        const offset = RING_CIRCUMFERENCE * (1 - cycleProgress);
+        circle.style.strokeDashoffset = offset;
+      } else {
+        display.textContent = formatMMSS(timerState.remainingSeconds);
+        const progress =
+          timerState.totalSeconds > 0
+            ? (timerState.totalSeconds - timerState.remainingSeconds) / timerState.totalSeconds
+            : 0;
+        const offset = RING_CIRCUMFERENCE * (1 - progress);
+        circle.style.strokeDashoffset = offset;
+
+        if (timerState.mode === 'flowtime' && timerState.isFlowBreak) {
+          badge.textContent = timerState.isRunning ? 'EARNED BREAK' : 'BREAK PAUSED';
+        } else if (timerState.mode === 'pomodoro') {
+          const labelMap = {
+            work: timerState.isRunning ? 'POMODORO FOCUS' : 'READY TO FOCUS',
+            shortBreak: 'SHORT RECHARGE',
+            longBreak: 'DEEP REST BREAK'
+          };
+          badge.textContent = labelMap[timerState.pomoPhase];
+        } else {
+          badge.textContent = timerState.isRunning ? 'SPRINT IN PROGRESS' : `${timerState.sprintMinutes}M SPRINT`;
+        }
+      }
+
+      if (timerState.isRunning) {
+        btnIcon.className = 'fa-solid fa-pause text-xs';
+        btnText.textContent = 'Pause';
+      } else {
+        btnIcon.className = 'fa-solid fa-play text-xs';
+        btnText.textContent = 'Start Session';
+      }
+
+      // Render Pomodoro session dots
+      const dotsContainer = document.getElementById('pomoSessionDots');
+      const completedInCycle = (state.stats.pomoSessionsCompleted || 0) % 4;
+      dotsContainer.innerHTML = [0, 1, 2, 3]
+        .map((idx) =>
+          idx < completedInCycle
+            ? `<span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>`
+            : `<span class="w-2 h-2 rounded-full bg-white/15"></span>`
+        )
+        .join('');
+    }
+
+    /********************************************************************
+     * 5. PINNED TASK & TO-DO QUEUE ENGINE
+     ********************************************************************/
+    function pinTask(taskId) {
+      state.pinnedTaskId = taskId;
+      saveState();
+      renderPinnedTask();
+      renderTasks();
+      showToast('Pinned task to active focus timer', 'info');
+    }
+
+    function cycleNextTaskPin() {
+      const activeTasks = state.tasks.filter((t) => !t.completed);
+      if (activeTasks.length === 0) {
+        showToast('No active uncompleted tasks to pin', 'info');
+        return;
+      }
+      const currentIndex = activeTasks.findIndex((t) => t.id === state.pinnedTaskId);
+      const nextTask = activeTasks[(currentIndex + 1) % activeTasks.length];
+      pinTask(nextTask.id);
+    }
+
+    function renderPinnedTask() {
+      const pinned = state.tasks.find((t) => t.id === state.pinnedTaskId) || state.tasks.find((t) => !t.completed);
+      const titleEl = document.getElementById('pinnedTaskTitle');
+      const statsEl = document.getElementById('pinnedTaskStats');
+      const goalBadge = document.getElementById('pinnedGoalBadge');
+
+      if (!pinned) {
+        titleEl.textContent = 'All tasks completed! Add a new action item.';
+        statsEl.textContent = '0m logged';
+        goalBadge.textContent = '';
+        return;
+      }
+
+      state.pinnedTaskId = pinned.id;
+      titleEl.textContent = pinned.title;
+      statsEl.textContent = `${pinned.loggedMinutes || 0}m focused • ${pinned.donePomos || 0}/${pinned.estPomos || 1} Pomos`;
+
+      if (pinned.goalId) {
+        const g = state.goals.find((goal) => goal.id === pinned.goalId);
+        goalBadge.innerHTML = g ? `<i class="fa-solid fa-arrow-trend-up mr-1"></i>${escapeHtml(g.title)}` : '';
+      } else {
+        goalBadge.textContent = 'Standalone Action';
+      }
+    }
+
+    function setTaskFilter(filter) {
+      state.taskFilter = filter;
+      saveState();
+      ['today', 'backlog', 'completed'].forEach((f) => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (f === filter) {
+          btn.className = 'px-2.5 py-1 rounded-lg font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition';
+        }
+      });
+      renderTasks();
+    }
+
+    function handleQuickAddTask(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('newTaskTitle');
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      const priority = document.getElementById('newTaskPriority').value;
+      const goalId = document.getElementById('newTaskGoal').value;
+      const estPomos = Math.max(1, parseInt(document.getElementById('newTaskPomos').value, 10) || 1);
+
+      const newTask = {
+        id: 'task-' + Date.now(),
+        title,
+        priority,
+        status: state.taskFilter === 'backlog' ? 'backlog' : 'today',
+        completed: false,
+        estPomos,
+        donePomos: 0,
+        goalId,
+        loggedMinutes: 0
+      };
+
+      state.tasks.unshift(newTask);
+      if (!state.pinnedTaskId) state.pinnedTaskId = newTask.id;
+
+      titleInput.value = '';
+      if (state.taskFilter === 'completed') {
+        setTaskFilter('today');
+      } else {
+        saveState();
+        renderAll();
+      }
+      playSynthChime('start');
+      showToast('Added task to queue', 'success');
+    }
+
+    function toggleTaskComplete(taskId, event) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      task.completed = !task.completed;
+
+      if (task.completed) {
+        playSynthChime('check');
+        if (event && event.clientX) {
+          spawnParticleBurst(event.clientX, event.clientY);
+        } else {
+          spawnParticleBurst(window.innerWidth / 2, window.innerHeight / 2);
+        }
+        state.stats.todayTasksCompleted = (state.stats.todayTasksCompleted || 0) + 1;
+        const todayKey = getTodayISO();
+        state.heatmap[todayKey] = (state.heatmap[todayKey] || 0) + 1;
+
+        // Also boost linked goal momentum slightly
+        if (task.goalId) {
+          const g = state.goals.find((goal) => goal.id === task.goalId);
+          if (g) g.loggedMinutes = (g.loggedMinutes || 0) + 15;
+        }
+      } else {
+        state.stats.todayTasksCompleted = Math.max(0, (state.stats.todayTasksCompleted || 1) - 1);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function moveTaskStatus(taskId, newStatus) {
+      const task = state.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      task.status = newStatus;
+      saveState();
+      renderTasks();
+      showToast(`Moved task to ${newStatus === 'today' ? 'Today' : 'Backlog'}`, 'info');
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter((t) => t.id !== taskId);
+      if (state.pinnedTaskId === taskId) {
+        const next = state.tasks.find((t) => !t.completed);
+        state.pinnedTaskId = next ? next.id : null;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearCompletedTasks() {
+      const beforeCount = state.tasks.length;
+      state.tasks = state.tasks.filter((t) => !t.completed);
+      if (state.tasks.length < beforeCount) {
+        saveState();
+        renderAll();
+        showToast('Cleared completed tasks', 'info');
+      }
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('taskListContainer');
+      const filtered = state.tasks.filter((t) => {
+        if (state.taskFilter === 'completed') return t.completed;
+        if (state.taskFilter === 'backlog') return !t.completed && t.status === 'backlog';
+        return !t.completed && t.status !== 'backlog';
+      });
+
+      const activeCount = state.tasks.filter((t) => !t.completed).length;
+      document.getElementById('taskCountSummary').textContent = `${activeCount} active task${activeCount === 1 ? '' : 's'} remaining`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center border border-dashed border-white/10 rounded-xl">
+            <i class="fa-solid fa-wand-magic-sparkles text-indigo-400/60 text-xl mb-2"></i>
+            <p class="text-xs text-slate-400">No tasks in this view. Add one above or press <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-[10px] font-mono">⌘K</kbd></p>
+          </div>
+        `;
+        return;
+      }
+
+      const priorityStyles = {
+        high: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        medium: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        low: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+      };
+
+      container.innerHTML = filtered
+        .map((task) => {
+          const isPinned = task.id === state.pinnedTaskId && !task.completed;
+          const linkedGoal = task.goalId ? state.goals.find((g) => g.id === task.goalId) : null;
+
+          return `
+            <div class="task-item group p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border ${
+              isPinned ? 'border-indigo-500/60 shadow-[0_0_20px_rgba(99,102,241,0.12)]' : 'border-white/10'
+            } transition flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <button
+                  onclick="toggleTaskComplete('${task.id}', event)"
+                  class="mt-0.5 w-5 h-5 rounded-md border ${
+                    task.completed
+                      ? 'bg-gradient-to-br from-indigo-500 to-cyan-400 border-transparent text-black'
+                      : 'border-white/25 hover:border-indigo-400 bg-black/40'
+                  } flex items-center justify-center shrink-0 transition"
+                >
+                  ${task.completed ? '<i class="fa-solid fa-check text-[10px]"></i>' : ''}
+                </button>
+
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-medium leading-snug ${
+                    task.completed ? 'strike-glow' : 'text-slate-100'
+                  } break-words">${escapeHtml(task.title)}</p>
+
+                  <!-- Task Badges Row -->
+                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span class="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded border ${
+                      priorityStyles[task.priority] || priorityStyles.medium
+                    }">${task.priority}</span>
+
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/5">
+                      <i class="fa-regular fa-clock mr-1 text-indigo-400"></i>${task.donePomos || 0}/${task.estPomos || 1}
+                    </span>
+
+                    ${
+                      linkedGoal
+                        ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/25 truncate max-w-[160px]">
+                            <i class="fa-solid fa-compass mr-1 text-[9px]"></i>${escapeHtml(linkedGoal.title)}
+                          </span>`
+                        : ''
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="flex items-center gap-1 shrink-0 opacity-80 group-hover:opacity-100 transition">
+                ${
+                  !task.completed
+                    ? `<button
+                        onclick="pinTask('${task.id}')"
+                        class="w-7 h-7 rounded-lg ${
+                          isPinned
+                            ? 'bg-indigo-500 text-white'
+                            : 'bg-white/5 hover:bg-indigo-500/20 text-slate-400 hover:text-indigo-300'
+                        } flex items-center justify-center text-[11px] transition"
+                        title="${isPinned ? 'Currently Pinned to Timer' : 'Pin to Focus Timer'}"
+                      >
+                        <i class="fa-solid fa-thumbtack"></i>
+                      </button>`
+                    : ''
+                }
+                ${
+                  !task.completed
+                    ? `<button
+                        onclick="moveTaskStatus('${task.id}', '${task.status === 'backlog' ? 'today' : 'backlog'}')"
+                        class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center text-[11px] transition"
+                        title="${task.status === 'backlog' ? 'Move to Today' : 'Send to Backlog'}"
+                      >
+                        <i class="fa-solid ${task.status === 'backlog' ? 'fa-bolt' : 'fa-box-archive'}"></i>
+                      </button>`
+                    : ''
+                }
+                <button
+                  onclick="deleteTask('${task.id}')"
+                  class="w-7 h-7 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 flex items-center justify-center text-[11px] transition"
+                  title="Delete Task"
+                >
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /********************************************************************
+     * 6. OPEN-ENDED LIFE GOALS ("HORIZON TRACKER") & MILESTONE LADDERS
+     ********************************************************************/
+    function toggleNewGoalForm() {
+      const form = document.getElementById('newGoalForm');
+      form.classList.toggle('hidden');
+      if (!form.classList.contains('hidden')) {
+        document.getElementById('goalTitleInput').focus();
+      }
+    }
+
+    function setHorizonFilter(filter) {
+      state.horizonFilter = filter;
+      saveState();
+      ['all', 'active', 'momentum', 'someday'].forEach((h) => {
+        const btn = document.getElementById(`horizonTab-${h}`);
+        if (h === filter) {
+          btn.className = 'flex-1 py-1 rounded-lg font-medium bg-indigo-500/25 text-indigo-200 border border-indigo-500/40 transition';
+        } else {
+          btn.className = 'flex-1 py-1 rounded-lg font-medium text-slate-400 hover:text-white transition';
+        }
+      });
+      renderGoals();
+    }
+
+    function handleCreateGoal(e) {
+      e.preventDefault();
+      const title = document.getElementById('goalTitleInput').value.trim();
+      const horizon = document.getElementById('goalHorizonSelect').value;
+      const category = document.getElementById('goalCategoryInput').value.trim() || 'Life Trajectory';
+      const firstMilestone = document.getElementById('goalFirstMilestoneInput').value.trim();
+
+      if (!title) return;
+
+      const milestones = [];
+      if (firstMilestone) {
+        milestones.push({
+          id: 'm-' + Date.now(),
+          text: firstMilestone,
+          done: false
+        });
+      }
+
+      state.goals.unshift({
+        id: 'goal-' + Date.now(),
+        title,
+        horizon,
+        category,
+        loggedMinutes: 0,
+        milestones
+      });
+
+      document.getElementById('goalTitleInput').value = '';
+      document.getElementById('goalCategoryInput').value = '';
+      document.getElementById('goalFirstMilestoneInput').value = '';
+      document.getElementById('newGoalForm').classList.add('hidden');
+
+      saveState();
+      renderAll();
+      playSynthChime('start');
+      showToast('Created new open-ended life goal!', 'success');
+    }
+
+    function toggleMilestone(goalId, milestoneId, event) {
+      const goal = state.goals.find((g) => g.id === goalId);
+      if (!goal) return;
+      const ms = goal.milestones.find((m) => m.id === milestoneId);
+      if (!ms) return;
+
+      ms.done = !ms.done;
+      if (ms.done) {
+        playSynthChime('complete');
+        if (event && event.clientX) {
+          spawnParticleBurst(event.clientX, event.clientY);
+        }
+        const todayKey = getTodayISO();
+        state.heatmap[todayKey] = (state.heatmap[todayKey] || 0) + 2;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function handleAddMilestone(event, goalId) {
+      event.preventDefault();
+      const input = document.getElementById(`ms-input-${goalId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const goal = state.goals.find((g) => g.id === goalId);
+      if (!goal) return;
+
+      goal.milestones.push({
+        id: 'm-' + Date.now(),
+        text,
+        done: false
+      });
+
+      input.value = '';
+      saveState();
+      renderGoals();
+      playSynthChime('start');
+    }
+
+    function changeGoalHorizon(goalId, nextHorizon) {
+      const goal = state.goals.find((g) => g.id === goalId);
+      if (!goal) return;
+      goal.horizon = nextHorizon;
+      saveState();
+      renderGoals();
+      showToast('Updated goal horizon bucket', 'info');
+    }
+
+    function deleteGoal(goalId) {
+      state.goals = state.goals.filter((g) => g.id !== goalId);
+      state.tasks.forEach((t) => {
+        if (t.goalId === goalId) t.goalId = '';
+      });
+      saveState();
+      renderAll();
+      showToast('Removed life goal', 'info');
+    }
+
+    function renderGoalSelectDropdown() {
+      const select = document.getElementById('newTaskGoal');
+      const currentVal = select.value;
+      select.innerHTML =
+        `<option value="" class="bg-[#12141f]">No Linked Goal</option>` +
+        state.goals
+          .map((g) => `<option value="${g.id}" class="bg-[#12141f]">${escapeHtml(g.title)}</option>`)
+          .join('');
+      select.value = currentVal;
+    }
+
+    function renderGoals() {
+      const container = document.getElementById('goalsContainer');
+      const filtered = state.goals.filter((g) =>
+        state.horizonFilter === 'all' ? true : g.horizon === state.horizonFilter
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="py-12 text-center border border-dashed border-white/10 rounded-xl">
+            <i class="fa-solid fa-compass text-cyan-400/60 text-xl mb-2"></i>
+            <p class="text-xs text-slate-400">No life goals in this horizon bucket yet.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const horizonBadgeMap = {
+        active: { label: 'Active Focus', classes: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' },
+        momentum: { label: 'Building Momentum', classes: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
+        someday: { label: 'Someday Horizon', classes: 'bg-violet-500/20 text-violet-300 border-violet-500/40' }
+      };
+
+      container.innerHTML = filtered
+        .map((goal) => {
+          const totalMs = goal.milestones.length;
+          const doneMs = goal.milestones.filter((m) => m.done).length;
+          const pct = totalMs > 0 ? Math.round((doneMs / totalMs) * 100) : 0;
+          const badge = horizonBadgeMap[goal.horizon] || horizonBadgeMap.active;
+          const hoursFocused = ((goal.loggedMinutes || 0) / 60).toFixed(1);
+
+          return `
+            <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-cyan-400/30 transition space-y-3">
+              <!-- Top Row: Category & Horizon Switcher -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ${badge.classes}">
+                    ${badge.label}
+                  </span>
+                  <span class="text-[10px] text-slate-400 px-2 py-0.5 rounded bg-white/5">
+                    ${escapeHtml(goal.category)}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1">
+                  <select
+                    onchange="changeGoalHorizon('${goal.id}', this.value)"
+                    class="bg-black/40 border border-white/10 rounded-lg px-1.5 py-0.5 text-[10px] text-slate-400 focus:outline-none"
+                    title="Move Horizon Bucket"
+                  >
+                    <option value="active" ${goal.horizon === 'active' ? 'selected' : ''} class="bg-[#12141f]">Active</option>
+                    <option value="momentum" ${goal.horizon === 'momentum' ? 'selected' : ''} class="bg-[#12141f]">Momentum</option>
+                    <option value="someday" ${goal.horizon === 'someday' ? 'selected' : ''} class="bg-[#12141f]">Someday</option>
+                  </select>
+                  <button onclick="deleteGoal('${goal.id}')" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 text-xs transition" title="Delete Goal">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Goal Title & Cumulative Effort -->
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-white">${escapeHtml(goal.title)}</h3>
+                  <span class="text-xs font-mono font-semibold text-cyan-300">${pct}%</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5 font-mono">
+                  <span><i class="fa-solid fa-fire-flame-curved text-amber-400 mr-1"></i>${hoursFocused}h deep work logged</span>
+                  <span>&bull;</span>
+                  <span>${doneMs}/${totalMs} milestones</span>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="w-full h-2 rounded-full bg-black/50 overflow-hidden p-[1px] border border-white/5">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-500"
+                  style="width: ${pct}%"
+                ></div>
+              </div>
+
+              <!-- Stepping-Stone Milestone Ladder -->
+              <div class="space-y-1.5 pt-1">
+                ${goal.milestones
+                  .map(
+                    (ms, idx) => `
+                  <div
+                    onclick="toggleMilestone('${goal.id}', '${ms.id}', event)"
+                    class="group flex items-start gap-2.5 p-2 rounded-xl bg-black/30 hover:bg-white/[0.05] border border-white/5 cursor-pointer transition"
+                  >
+                    <div class="flex flex-col items-center mt-0.5">
+                      <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-mono ${
+                        ms.done
+                          ? 'bg-cyan-400 text-black font-bold shadow-[0_0_8px_#22d3ee]'
+                          : 'bg-white/10 text-slate-400 group-hover:border group-hover:border-cyan-400'
+                      }">
+                        ${ms.done ? '<i class="fa-solid fa-check"></i>' : idx + 1}
+                      </span>
+                    </div>
+                    <span class="text-xs leading-snug flex-1 ${
+                      ms.done ? 'line-through text-slate-500' : 'text-slate-200'
+                    }">${escapeHtml(ms.text)}</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <!-- Add Stepping Stone Input -->
+              <form onsubmit="handleAddMilestone(event, '${goal.id}')" class="flex items-center gap-1.5 pt-1">
+                <input
+                  id="ms-input-${goal.id}"
+                  type="text"
+                  placeholder="+ Add next milestone step..."
+                  class="flex-1 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+                <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-cyan-500/20 border border-white/10 text-[11px] text-cyan-300 transition">
+                  Add
+                </button>
+              </form>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    /********************************************************************
+     * 7. 28-DAY MOMENTUM HEATMAP & HEADER STATS
+     ********************************************************************/
+    function renderHeatmapAndStats() {
+      document.getElementById('headerFocusMins').textContent = `${state.stats.todayFocusMinutes || 0}m`;
+      document.getElementById('headerTasksDone').textContent = state.stats.todayTasksCompleted || 0;
+      document.getElementById('headerStreak').textContent = `${state.stats.streakDays || 1} days`;
+
+      const grid = document.getElementById('heatmapGrid');
+      const today = new Date();
+      let totalScore = 0;
+      const cells = [];
+
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        const count = state.heatmap[key] || 0;
+        totalScore += count;
+
+        let colorClass = 'bg-white/[0.04] border-white/10';
+        if (count >= 5) {
+          colorClass = 'bg-cyan-400 border-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.5)]';
+        } else if (count >= 3) {
+          colorClass = 'bg-indigo-500 border-indigo-400';
+        } else if (count >= 1) {
+          colorClass = 'bg-indigo-900/80 border-indigo-700/60';
+        }
+
+        const isToday = i === 0;
+        cells.push(`
+          <div
+            class="h-7 rounded-lg border ${colorClass} ${
+              isToday ? 'ring-2 ring-cyan-300 ring-offset-1 ring-offset-[#090a0f]' : ''
+            } flex items-center justify-center text-[10px] font-mono text-white/80 transition hover:scale-105"
+            title="${key}: ${count} momentum pts"
+          >
+            ${isToday ? '•' : ''}
+          </div>
+        `);
+      }
+
+      grid.innerHTML = cells.join('');
+      document.getElementById('total28DayScore').textContent = `${totalScore} pts`;
+    }
+
+    /********************************************************************
+     * 8. ZEN FOCUS MODE
+     ********************************************************************/
+    let isZenMode = false;
+    function toggleZenMode() {
+      isZenMode = !isZenMode;
+      const todoSec = document.getElementById('todoSection');
+      const horizonSec = document.getElementById('horizonSection');
+      const heatmapCard = document.getElementById('heatmapCard');
+      const timerSec = document.getElementById('timerSection');
+      const zenOrb = document.getElementById('zenBackdropOrb');
+      const zenBtnText = document.getElementById('zenModeText');
+      const zenBtnIcon = document.getElementById('zenModeIcon');
+
+      if (isZenMode) {
+        todoSec.classList.add('hidden');
+        horizonSec.classList.add('hidden');
+        heatmapCard.classList.add('hidden');
+        timerSec.classList.remove('lg:col-span-4');
+        timerSec.classList.add('lg:col-span-6', 'lg:col-start-4', 'my-auto');
+        zenOrb.classList.remove('hidden');
+        zenBtnText.textContent = 'Exit Zen';
+        zenBtnIcon.className = 'fa-solid fa-compress text-xs';
+        showToast('Entered Zen Focus Mode. Press Esc to exit.', 'info');
+      } else {
+        todoSec.classList.remove('hidden');
+        horizonSec.classList.remove('hidden');
+        heatmapCard.classList.remove('hidden');
+        timerSec.classList.add('lg:col-span-4');
+        timerSec.classList.remove('lg:col-span-6', 'lg:col-start-4', 'my-auto');
+        zenOrb.classList.add('hidden');
+        zenBtnText.textContent = 'Zen Focus';
+        zenBtnIcon.className = 'fa-solid fa-expand text-xs';
+      }
+    }
+
+    /********************************************************************
+     * 9. COMMAND PALETTE (Ctrl+K / Cmd+K)
+     ********************************************************************/
+    const COMMANDS = [
+      {
+        title: 'Start / Pause Focus Timer',
+        icon: 'fa-play',
+        shortcut: 'Space',
+        action: () => toggleTimerStartPause()
+      },
+      {
+        title: 'Toggle Zen Focus Mode',
+        icon: 'fa-expand',
+        shortcut: 'Z',
+        action: () => toggleZenMode()
+      },
+      {
+        title: 'Switch Timer to Pomodoro (25m)',
+        icon: 'fa-stopwatch',
+        shortcut: '1',
+        action: () => switchTimerMode('pomodoro')
+      },
+      {
+        title: 'Switch Timer to Flowtime Count-Up',
+        icon: 'fa-wave-square',
+        shortcut: '2',
+        action: () => switchTimerMode('flowtime')
+      },
+      {
+        title: 'Switch Timer to Custom Sprint (45m)',
+        icon: 'fa-bolt',
+        shortcut: '3',
+        action: () => switchTimerMode('sprint')
+      },
+      {
+        title: 'Create New Open-Ended Life Goal',
+        icon: 'fa-mountain-sun',
+        shortcut: 'G',
+        action: () => {
+          if (isZenMode) toggleZenMode();
+          toggleNewGoalForm();
+        }
+      },
+      {
+        title: 'Focus Quick-Add Task Input',
+        icon: 'fa-plus',
+        shortcut: 'N',
+        action: () => {
+          if (isZenMode) toggleZenMode();
+          document.getElementById('newTaskTitle').focus();
+        }
+      },
+      {
+        title: 'Toggle Audio Synth Chimes Mute',
+        icon: 'fa-volume-high',
+        shortcut: 'M',
+        action: () => toggleMute()
+      },
+      {
+        title: 'Export Workspace JSON Backup',
+        icon: 'fa-download',
+        shortcut: 'E',
+        action: () => exportWorkspaceJSON()
+      }
+    ];
+
+    function openCommandPalette() {
+      const modal = document.getElementById('commandPaletteModal');
+      const input = document.getElementById('commandSearchInput');
+      modal.classList.remove('hidden');
+      input.value = '';
+      renderCommandList('');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closeCommandPalette() {
+      document.getElementById('commandPaletteModal').classList.add('hidden');
+    }
+
+    function renderCommandList(query = '') {
+      const q = query.toLowerCase().trim();
+      const list = document.getElementById('commandListContainer');
+      const matches = COMMANDS.filter((c) => c.title.toLowerCase().includes(q));
+
+      if (matches.length === 0) {
+        list.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No matching commands found</div>`;
+        return;
+      }
+
+      list.innerHTML = matches
+        .map(
+          (cmd, idx) => `
+          <button
+            onclick="executeCommand(${COMMANDS.indexOf(cmd)})"
+            class="w-full px-3.5 py-2.5 rounded-xl hover:bg-indigo-500/20 flex items-center justify-between text-left text-xs text-slate-200 transition group"
+          >
+            <div class="flex items-center gap-3">
+              <i class="fa-solid ${cmd.icon} text-indigo-400 group-hover:text-cyan-300 w-4 text-center"></i>
+              <span>${cmd.title}</span>
+            </div>
+            <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-white/5 text-slate-400 rounded border border-white/10">${cmd.shortcut}</kbd>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function executeCommand(index) {
+      closeCommandPalette();
+      if (COMMANDS[index]) COMMANDS[index].action();
+    }
+
+    // Global Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const modal = document.getElementById('commandPaletteModal');
+        if (modal.classList.contains('hidden')) openCommandPalette();
+        else closeCommandPalette();
+      } else if (e.key === 'Escape') {
+        closeCommandPalette();
+        closeDataModal();
+        if (isZenMode) toggleZenMode();
+      }
+    });
+
+    /********************************************************************
+     * 10. DATA PORTABILITY MODAL (EXPORT / IMPORT / RESET)
+     ********************************************************************/
+    function openDataModal() {
+      document.getElementById('dataModal').classList.remove('hidden');
+    }
+
+    function closeDataModal() {
+      document.getElementById('dataModal').classList.add('hidden');
+    }
+
+    function exportWorkspaceJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `horizonflow-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported workspace JSON snapshot!', 'success');
+    }
+
+    function importWorkspaceJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && Array.isArray(imported.goals) && Array.isArray(imported.tasks)) {
+            state = imported;
+            saveState();
+            renderAll();
+            closeDataModal();
+            showToast('Workspace data restored from JSON!', 'success');
+          } else {
+            showToast('Invalid HorizonFlow JSON format', 'error');
+          }
+        } catch (err) {
+          showToast('Could not parse JSON file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToDemoData() {
+      pauseTimer(false);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState();
+      renderAll();
+      closeDataModal();
+      showToast('Restored default starter goals and tasks!', 'info');
+    }
+
+    /********************************************************************
+     * 11. UTILITIES & TOAST NOTIFICATIONS
+     ********************************************************************/
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const iconMap = {
+        success: 'fa-circle-check text-emerald-400',
+        info: 'fa-sparkles text-indigo-400',
+        error: 'fa-triangle-exclamation text-rose-400'
+      };
+      toast.className =
+        'glass-card pointer-events-auto px-4 py-3 rounded-xl border border-white/15 flex items-center gap-3 text-xs text-white shadow-xl task-item';
+      toast.innerHTML = `
+        <i class="fa-solid ${iconMap[type] || iconMap.info}"></i>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function hydrateSettingsUI() {
+      document.getElementById('inputPomoWork').value = state.settings.pomoWork || 25;
+      document.getElementById('inputPomoShort').value = state.settings.pomoShort || 5;
+      document.getElementById('inputPomoLong').value = state.settings.pomoLong || 15;
+      document.getElementById('autoStartToggle').checked = !!state.settings.autoStart;
+      document.getElementById('pomoPhase-work').textContent = `Focus ${state.settings.pomoWork || 25}m`;
+      document.getElementById('pomoPhase-shortBreak').textContent = `Short ${state.settings.pomoShort || 5}m`;
+      document.getElementById('pomoPhase-longBreak').textContent = `Long ${state.settings.pomoLong || 15}m`;
+      renderSoundIcon();
+    }
+
+    function renderAll() {
+      hydrateSettingsUI();
+      renderTimerUI();
+      renderPinnedTask();
+      renderGoalSelectDropdown();
+      renderTasks();
+      renderGoals();
+      renderHeatmapAndStats();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      timerState.totalSeconds = (state.settings.pomoWork || 25) * 60;
+      timerState.remainingSeconds = timerState.totalSeconds;
+      renderAll();
+    });
+  </script>
+</body>
+</html>
